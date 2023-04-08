@@ -154,9 +154,11 @@ curl --location 'http://localhost:8000' \
 ***
 A query to generate random Incidents, the messages represent fake incidents that you can control which fields to include in those incidents, fields that are available to chose from:
 * id
-* id
-* id
-analyst
+* duration
+* type
+* analyst
+* severity
+* description
 
 
 
@@ -164,39 +166,38 @@ analyst
 ```bash
 curl --location 'http://localhost:8000' \
 --header 'Content-Type: application/json' \
---data '{"query":"query MyQuery {\n  generateFakeData(requestInput: {type: Incident, count: 5, fields:\"type,duration,analyst\"}) {\n    count\n    data\n    type\n  }\n}","variables":{}}'
+--data '{"query":"query MyQuery {\n  generateFakeData(requestInput: {type: Incident, count: 3, fields:\"id,type,duration,analyst,severity,description\"}) {\n    count\n    data\n    type\n  }\n}","variables":{}}'
 ```
 ### Example output:
 ```json
 {
     "data": {
         "generateFakeData": {
-            "count": 5,
+            "count": 3,
             "data": [
                 {
-                    "duration": 3,
-                    "type": "Port Scan",
-                    "analyst": "Yvonne"
-                },
-                {
-                    "duration": 3,
-                    "type": "Access Violation",
-                    "analyst": "Melissa"
-                },
-                {
-                    "duration": 1,
-                    "type": "Account Compromised",
-                    "analyst": "Gregory"
-                },
-                {
-                    "duration": 3,
-                    "type": "Lateral Movement",
-                    "analyst": "Daniel"
-                },
-                {
+                    "id": 2,
                     "duration": 5,
+                    "type": "Rogue Device",
+                    "analyst": "Jennifer",
+                    "severity": "Unknown",
+                    "description": "Sql Stored Procedures .001 .002 T1561  Adversaries may add adversary-controlled credentials to a cloud account to maintain persistent access to victim accounts and instances within the environment. T1611."
+                },
+                {
+                    "id": 1,
+                    "duration": 4,
                     "type": "Malware",
-                    "analyst": "James"
+                    "analyst": "Olivia",
+                    "severity": "Low",
+                    "description": "Cloud Infrastructure Discovery DNS  T1029 .010 T1499 Installer Packages."
+                },
+                {
+                    "id": 3,
+                    "duration": 2,
+                    "type": "Phishing",
+                    "analyst": "Timothy",
+                    "severity": "Medium",
+                    "description": ".002 Create Process with Token Resource Forking Adversaries may communicate using the Domain Name System (DNS) application layer protocol to avoid detection/network filtering by blending in with existing traffic. Commands to the remote system, and often the results of those commands, will be embedded within the protocol traffic between the client and server. Dynamic API Resolution T1048."
                 }
             ],
             "type": "FakerTypeEnum.Incident"
