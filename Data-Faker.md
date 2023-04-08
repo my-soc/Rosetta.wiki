@@ -2,6 +2,7 @@
 The `generateFakeData` query can be used to generate fake logs in different log formats, the query takes the following inputs:
 * **type**: The type of fake data to generate, it's an enumerated field that takes one of the following options: `SYSLOG, CEF, LEEF, WINEVENT, JSON and Incident`.
 * **count**: The number of fake data entries to generate, default is 1.
+* **host**: To set the host field value in the logs.
 * **fields**: A list of specific fields to include in the fake data, can be only used if faking `Incident` data.
 
 
@@ -123,24 +124,34 @@ A query to generate random JSON event messages, the messages represent fake vuln
 ```bash
 curl --location 'http://localhost:8000' \
 --header 'Content-Type: application/json' \
---data '{"query":"query MyQuery {\n  generateFakeData(requestInput: {type: JSON, count: 1}) {\n    count\n    data\n    type\n  }\n}","variables":{}}'
+--data '{"query":"query MyQuery ($host: String!, $type: FakerTypeEnum!, $count: Int!) {\n  generateFakeData(requestInput: {type: $type, count: $count, host: $host}) {\n    count\n    data\n    type\n  }\n}","variables":{"host":"testhost","type":"JSON","count":2}}'
 ```
 ### Example output:
 ```json
 {
     "data": {
         "generateFakeData": {
-            "count": 1,
+            "count": 2,
             "data": [
                 {
                     "event_type": "vulnerability_discovered",
-                    "timestamp": 1680541953.0,
-                    "host_ip": "172.28.166.122",
-                    "severity": 10,
-                    "cve_id": "CVE-2022-38506",
-                    "cve_description": "An information disclosure vulnerability exists in the Apache HTTP Server due to an off-by-one error.",
-                    "service": "Apache HTTP Server",
-                    "service_version": "2.4"
+                    "timestamp": 1680320839.0,
+                    "severity": 5,
+                    "cve_id": "CVE-2022-45678",
+                    "cve_description": "An attacker with write access to a bind-mounted directory inside the container can overwrite arbitrary files on the host filesystem.",
+                    "service": "Docker Engine",
+                    "service_version": "20.10",
+                    "host": "testhost"
+                },
+                {
+                    "event_type": "vulnerability_discovered",
+                    "timestamp": 1680882702.0,
+                    "severity": 6,
+                    "cve_id": "CVE-2022-56789",
+                    "cve_description": "An attacker could exploit this vulnerability by sending a specially crafted email message to a vulnerable Exchange Server.",
+                    "service": "Microsoft Exchange Server",
+                    "service_version": "2019",
+                    "host": "testhost"
                 }
             ],
             "type": "FakerTypeEnum.JSON"
@@ -159,45 +170,55 @@ A query to generate random Incidents, the messages represent fake incidents that
 * analyst
 * severity
 * description
-
+* events
 
 
 ## Example Query:
 ```bash
 curl --location 'http://localhost:8000' \
 --header 'Content-Type: application/json' \
---data '{"query":"query MyQuery {\n  generateFakeData(requestInput: {type: Incident, count: 3, fields:\"id,type,duration,analyst,severity,description\"}) {\n    count\n    data\n    type\n  }\n}","variables":{}}'
+--data '{"query":"query MyQuery ($host: String!, $type: FakerTypeEnum!, $count: Int!, $fields: String!){\n  generateFakeData(requestInput: {type: $type, count: $count, fields: $fields, host: $host}) {\n    count\n    data\n    type\n  }\n}","variables":{"host":"testhost","type":"Incident","count":1,"fields":"id,type,duration,analyst,severity,description,events"}}'
 ```
 ### Example output:
 ```json
 {
     "data": {
         "generateFakeData": {
-            "count": 3,
+            "count": 1,
             "data": [
                 {
-                    "id": 2,
-                    "duration": 5,
-                    "type": "Rogue Device",
-                    "analyst": "Jennifer",
-                    "severity": "Unknown",
-                    "description": "Sql Stored Procedures .001 .002 T1561  Adversaries may add adversary-controlled credentials to a cloud account to maintain persistent access to victim accounts and instances within the environment. T1611."
-                },
-                {
                     "id": 1,
-                    "duration": 4,
-                    "type": "Malware",
-                    "analyst": "Olivia",
-                    "severity": "Low",
-                    "description": "Cloud Infrastructure Discovery DNS  T1029 .010 T1499 Installer Packages."
-                },
-                {
-                    "id": 3,
-                    "duration": 2,
+                    "duration": 5,
                     "type": "Phishing",
-                    "analyst": "Timothy",
-                    "severity": "Medium",
-                    "description": ".002 Create Process with Token Resource Forking Adversaries may communicate using the Domain Name System (DNS) application layer protocol to avoid detection/network filtering by blending in with existing traffic. Commands to the remote system, and often the results of those commands, will be embedded within the protocol traffic between the client and server. Dynamic API Resolution T1048."
+                    "analyst": "Courtney",
+                    "severity": "Low",
+                    "description": "Xpc Services  T1046.",
+                    "events": [
+                        {
+                            "event": "Feb 25 07:29:10 testhost sudo[14881]: phillipsjennifer : COMMAND ; chown -R nobody:nogroup /"
+                        },
+                        {
+                            "event": "CEF:0|Moody, Austin and Conley|Firewall|1.0.3|7d8feddd-d63e-4507-ac24-561fa7e3cb17|Firewall DENY TCP traffic from testhost:53578 to 34.23.58.68:52476|3|src=testhost spt=53578 dst=34.23.58.68 dpt=52476 proto=TCP act=DENY"
+                        },
+                        {
+                            "event": "LEEF:1.0|Leef|Payment Portal|1.0|200.83.98.108|testhost|cb:38:e6:fb:3c:8f|f2:0a:75:5e:e0:34|src=105.0.189.134 dst=testhost spt=52564 dpt=443 request=https://example.com/admin.php?sessionid=12345 method=POST proto=HTTP/1.1 status=500 request_size=953 response_size=9398 user_agent=Opera/8.32.(Windows 98; rw-RW) Presto/2.9.184 Version/12.00"
+                        },
+                        {
+                            "event": "<Event xmlns=\"http://schemas.microsoft.com/win/2004/08/events/event\"><System><Provider Name=\"Microsoft-Windows-Security-Auditing\" Guid=\"9ea99f83-eff6-4f76-8316-400b526a5115\"/><EventID>4672</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime=\"2023-02-16T21:07:47\"/><EventRecordID>4964</EventRecordID><Correlation/><Execution ProcessID=\"576\" ThreadID=\"3049\" Channel=\"Security\"/><Computer>testhost</Computer><Security UserID=\"S-1-8055\"/><EventData><Data Name=\"SubjectUserSid\">S-1-8055</Data><Data Name=\"SubjectUserName\">jeff85</Data><Data Name=\"SubjectDomainName\">cunningham-moses.com</Data><Data Name=\"SubjectLogonId\">997</Data><Data Name=\"PrivilegeList\">Off bit practice.</Data></EventData></Event>"
+                        },
+                        {
+                            "event": {
+                                "event_type": "vulnerability_discovered",
+                                "timestamp": 1680846439.0,
+                                "severity": 8,
+                                "cve_id": "CVE-2022-38112",
+                                "cve_description": "The Azure RTOS ThreadX implementation does not properly restrict access to certain memory regions during processing of certain network packets.",
+                                "service": "Azure RTOS ThreadX",
+                                "service_version": "3.0",
+                                "host": "testhost"
+                            }
+                        }
+                    ]
                 }
             ],
             "type": "FakerTypeEnum.Incident"
